@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UiText } from "@/components/UiText";
 import officialImages from "../../../public/data/official-anime-images.json";
 
 export default function CreditsPage() {
@@ -23,7 +24,7 @@ export default function CreditsPage() {
       <p>
         公開年月には、公式の放送・配給情報のほか、
         <a className="text-cyan-ink underline" href="https://mediag.bunka.go.jp/madb_lab/lod/">メディア芸術データベース</a>、
-        <a className="text-cyan-ink underline" href="https://github.com/bangumi-data/bangumi-data">bangumi-data</a>（CC BY 4.0）、
+        <a className="text-cyan-ink underline" href="https://github.com/bangumi-data/bangumi-data"><UiText text="bangumi-data" /></a>（CC BY 4.0）、
         <a className="text-cyan-ink underline" href="https://github.com/meesvandongen/anime-dataset">公開の作品日付データ</a>を参照しています。
         公開月は初回放送・上映・配信を対象とし、日付を確認できない場合は年のみ表示します。
       </p>
