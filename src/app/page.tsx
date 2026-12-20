@@ -13,6 +13,7 @@ import { WeekdaySchedule } from "@/components/WeekdaySchedule";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { hasDatabaseEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { releaseYears } from "@/lib/release-date";
 import { averageScore } from "@/lib/score";
 import type { AnimeCardData } from "@/lib/types";
 
@@ -144,7 +145,7 @@ export default async function HomePage() {
   let latestReviews: LatestReview[] = [];
   let favorites: { animeId: string }[] = [];
   let tagRanking: TagRankingItem[] = [];
-  let filterOptions: { genres: string[]; releaseYear: number }[] = [];
+  let filterOptions: { genres: string[]; releaseYear: number | null }[] = [];
 
   try {
     animeList = await prisma.anime.findMany({
@@ -154,7 +155,7 @@ export default async function HomePage() {
         ratings: { select: { score: true } },
         _count: { select: { favorites: true } },
       },
-      orderBy: [{ releaseYear: "desc" }, { title: "asc" }],
+      orderBy: [{ releaseYear: { sort: "desc", nulls: "last" } }, { title: "asc" }],
       take: 24,
     });
     recentlyAdded = [...animeList]
@@ -204,9 +205,7 @@ export default async function HomePage() {
   const genres = Array.from(new Set(filterOptions.flatMap((anime) => anime.genres))).sort((a, b) =>
     a.localeCompare(b, "ja"),
   );
-  const years = Array.from(new Set(filterOptions.map((anime) => anime.releaseYear))).sort(
-    (a, b) => b - a,
-  );
+  const years = releaseYears(filterOptions);
   const topRated = animeList
     .map(withAverage)
     .filter((anime) => anime.average !== null)
@@ -221,6 +220,7 @@ export default async function HomePage() {
     synopsis: anime.synopsis,
     coverImage: anime.coverImage,
     releaseYear: anime.releaseYear,
+    releaseMonth: anime.releaseMonth,
     genres: anime.genres,
     average: anime.average ?? null,
     ratingCount: anime.ratings.length,

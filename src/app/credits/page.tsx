@@ -20,6 +20,13 @@ export default function CreditsPage() {
         元データから作品ID・別名・年を照合し、このサイトの作品と画像提供元の対応表を作成しています。
         <a className="ml-1 text-cyan-ink underline" href="/data/anime-posters.json">対応表と出典（JSON）</a>
       </p>
+      <p>
+        公開年月には、公式の放送・配給情報のほか、
+        <a className="text-cyan-ink underline" href="https://mediag.bunka.go.jp/madb_lab/lod/">メディア芸術データベース</a>、
+        <a className="text-cyan-ink underline" href="https://github.com/bangumi-data/bangumi-data">bangumi-data</a>（CC BY 4.0）、
+        <a className="text-cyan-ink underline" href="https://github.com/meesvandongen/anime-dataset">公開の作品日付データ</a>を参照しています。
+        公開月は初回放送・上映・配信を対象とし、日付を確認できない場合は年のみ表示します。
+      </p>
       <Link className="inline-block text-cyan-ink hover:underline" href="/anime">作品一覧へ</Link>
       <section>
         <h2 className="text-lg font-bold text-heading">画像未登録作品の参照リンク</h2>

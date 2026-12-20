@@ -33,6 +33,17 @@ export const japaneseUi: Readonly<Record<string, string>> = {
   "Choose and upload an image": "画像を選択してアップロード", "Uploading...": "アップロード中...", "Poster image file": "作品画像のファイル", "Upload complete. Save the anime to apply this image.": "アップロード済みです。作品を保存すると画像が反映されます。", "JPEG, PNG, WebP or GIF, up to 5MB": "JPEG・PNG・WebP・GIF / 5MB以下",
 };
 
+Object.assign(japaneseUi, {
+  "Release month": "公開月",
+  "Release date": "公開年月",
+  "Newest release": "公開が新しい順",
+  "Release year unverified": "公開年未確認",
+  "Release year must be between 1900 and 2100.": "公開年は1900年から2100年で入力してください。",
+  "Release month must be between 1 and 12.": "公開月は1月から12月で選択してください。",
+  January: "1月", February: "2月", March: "3月", April: "4月", May: "5月", June: "6月",
+  July: "7月", August: "8月", September: "9月", October: "10月", November: "11月", December: "12月",
+});
+
 const englishUi = new Map(Object.entries(japaneseUi).map(([en, ja]) => [ja, en]));
 
 export function translateUi(value: string, locale: Locale): string {

@@ -1,4 +1,5 @@
 import { UiImage, UiText } from "@/components/UiText";
+import { ReleaseDateText } from "@/components/ReleaseDateText";
 import Link from "next/link";
 import { Crown, Medal, MessageSquare, Tags } from "lucide-react";
 
@@ -116,7 +117,7 @@ export default async function RankingPage() {
                       </div>
                       <p className="inline-flex items-center gap-1.5 text-sm font-bold text-muted">
                         <MessageSquare className="h-4 w-4 text-cyan-ink" aria-hidden="true" />
-                        {anime.reviews.length} <UiText text={"reviews ·"} /> {anime.releaseYear}
+                        {anime.reviews.length} <UiText text={"reviews ·"} /> <ReleaseDateText year={anime.releaseYear} month={anime.releaseMonth} />
                       </p>
                     </div>
                   </Link>
@@ -149,7 +150,7 @@ export default async function RankingPage() {
                         <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-muted">
                           <MessageSquare className="h-4 w-4" aria-hidden="true" />
                           {anime.reviews.length} <UiText text={"reviews ·"} /> <UiText text={anime.genres[0] ?? "Anime"} /> ·{" "}
-                          {anime.releaseYear}
+                          <ReleaseDateText year={anime.releaseYear} month={anime.releaseMonth} />
                         </p>
                       </div>
                       <div className="flex items-center md:justify-end">

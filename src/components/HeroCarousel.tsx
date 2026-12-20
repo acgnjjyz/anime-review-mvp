@@ -1,6 +1,7 @@
 "use client";
 
 import { UiButton, UiImage, UiText } from "@/components/UiText";
+import { ReleaseDateText } from "@/components/ReleaseDateText";
 
 
 import Link from "next/link";
@@ -17,7 +18,8 @@ export type HeroCarouselItem = {
   titleEn: string | null;
   synopsis: string;
   coverImage: string;
-  releaseYear: number;
+  releaseYear: number | null;
+  releaseMonth: number | null;
   genres: string[];
   average: number | null;
   ratingCount: number;
@@ -206,7 +208,7 @@ export function HeroCarousel({ items }: { items: HeroCarouselItem[] }) {
                 <div className="mt-4 flex flex-wrap items-center gap-2.5 lg:mt-5">
                   <ScoreBadge count={item.ratingCount} score={item.average} />
                   <span className="inline-flex rounded-full border border-line/10 bg-depth/[0.55] px-3 py-1.5 text-sm font-bold text-secondary">
-                    {item.releaseYear}
+                    <ReleaseDateText year={item.releaseYear} month={item.releaseMonth} />
                   </span>
                   <span className="portal-chip rounded-full px-3 py-1.5 text-sm font-bold">
                     <UiText text={item.genres[0] ?? "Anime"} />

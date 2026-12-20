@@ -77,7 +77,8 @@ model Anime {
   studio      String
   season      String
   episodes    Int
-  releaseYear Int
+  releaseYear Int?
+  releaseMonth Int?
   genres      String[]
   trailerUrl  String?
   airingDay   AiringDay?
@@ -90,6 +91,8 @@ model Anime {
   tagVotes    AnimeTagVote[]
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+
+  @@index([releaseYear, releaseMonth])
 }
 
 model AnimeShelf {

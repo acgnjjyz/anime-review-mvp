@@ -12,6 +12,8 @@ import { SetupNotice } from "@/components/SetupNotice";
 import { getAdminAccess } from "@/lib/admin";
 import { hasDatabaseEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { releaseMonths, releaseDateFilter, releaseYears } from "@/lib/release-date";
+import { ReleaseDateText } from "@/components/ReleaseDateText";
 import { averageScore } from "@/lib/score";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +32,7 @@ type AdminAnimePageProps = {
     q?: string;
     genre?: string;
     year?: string;
+    month?: string;
     page?: string;
     error?: string;
     message?: string;
@@ -87,8 +90,9 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
 
   const query = params.q?.trim() ?? "";
   const selectedGenre = params.genre?.trim() ?? "";
-  const selectedYearText = params.year?.trim() ?? "";
-  const selectedYear = /^\d{4}$/.test(selectedYearText) ? Number(selectedYearText) : null;
+  const dates = releaseDateFilter(params.year, params.month);
+  const selectedYearText = dates.releaseYear?.toString() ?? "";
+  const selectedMonthText = dates.releaseMonth?.toString() ?? "";
   const requestedPage = normalizePage(params.page);
   const filters: Prisma.AnimeWhereInput[] = [];
 
@@ -100,14 +104,12 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
     filters.push({ genres: { has: selectedGenre } });
   }
 
-  if (selectedYear !== null) {
-    filters.push({ releaseYear: selectedYear });
-  }
+  if (selectedYearText || selectedMonthText) filters.push(dates);
 
   const where = filters.length > 0 ? { AND: filters } : undefined;
 
   let animeList: AdminAnime[] = [];
-  let filterOptions: { genres: string[]; releaseYear: number }[] = [];
+  let filterOptions: { genres: string[]; releaseYear: number | null }[] = [];
   let totalCount = 0;
 
   try {
@@ -115,7 +117,6 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
       prisma.anime.count({ where }),
       prisma.anime.findMany({
         select: { genres: true, releaseYear: true },
-        orderBy: [{ releaseYear: "desc" }, { title: "asc" }],
       }),
     ]);
 
@@ -128,7 +129,12 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
         reviews: { select: { score: true } },
         ratings: { select: { score: true } },
       },
-      orderBy: [{ releaseYear: "desc" }, { title: "asc" }],
+      orderBy: [
+        { releaseYear: { sort: "desc", nulls: "last" } },
+        { releaseMonth: { sort: "desc", nulls: "last" } },
+        { title: "asc" },
+        { id: "asc" },
+      ],
       skip: (currentPageForQuery - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     });
@@ -145,13 +151,11 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
   const genres = Array.from(new Set(filterOptions.flatMap((anime) => anime.genres))).sort((a, b) =>
     a.localeCompare(b, "ja"),
   );
-  const years = Array.from(new Set(filterOptions.map((anime) => anime.releaseYear))).sort(
-    (a, b) => b - a,
-  );
+  const years = releaseYears(filterOptions);
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const currentPage = Math.min(requestedPage, totalPages);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
-  const hasSearchConditions = Boolean(query) || Boolean(selectedGenre) || Boolean(selectedYearText);
+  const hasSearchConditions = Boolean(query || selectedGenre || selectedYearText || selectedMonthText);
   const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1).filter(
     (page) => page === 1 || page === totalPages || Math.abs(page - currentPage) <= 1,
   );
@@ -169,6 +173,10 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
 
     if (selectedYearText) {
       nextParams.set("year", selectedYearText);
+    }
+
+    if (selectedMonthText) {
+      nextParams.set("month", selectedMonthText);
     }
 
     if (page > 1) {
@@ -201,7 +209,7 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
             </Link>
           </div>
 
-          <form className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(140px,1fr)_minmax(120px,1fr)_auto]" action="/admin/anime">
+          <form className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(140px,1fr)_minmax(100px,1fr)_minmax(100px,1fr)_auto]" action="/admin/anime">
             <label className="text-xs font-black text-muted">
               タイトル検索
               <UiInput
@@ -227,7 +235,7 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
               </select>
             </label>
             <label className="text-xs font-black text-muted">
-              放送年
+              公開年
               <select
                 className="mt-1 h-11 w-full rounded border border-stroke/20 bg-panel px-3 text-sm outline-none focus:border-mint focus:ring-2 focus:ring-mint/20"
                 defaultValue={selectedYearText}
@@ -239,6 +247,17 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
                     {year}
                   </option>
                 ))}
+              </select>
+            </label>
+            <label className="text-xs font-black text-muted">
+              公開月
+              <select
+                className="mt-1 h-11 w-full rounded border border-stroke/20 bg-panel px-3 text-sm outline-none focus:border-mint focus:ring-2 focus:ring-mint/20"
+                defaultValue={selectedMonthText}
+                name="month"
+              >
+                <option value="">すべて</option>
+                {releaseMonths.map(({ value }) => <option key={value} value={value}>{value}月</option>)}
               </select>
             </label>
             <button
@@ -340,7 +359,7 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
                               ))}
                             </div>
                           </td>
-                          <td className="px-4 py-4 font-bold text-foreground">{anime.releaseYear}</td>
+                          <td className="px-4 py-4 font-bold text-foreground"><ReleaseDateText year={anime.releaseYear} month={anime.releaseMonth} /></td>
                           <td className="px-4 py-4">
                             <form action={toggleAdminAnimePublished} className="space-y-2">
                               <input name="animeId" type="hidden" value={anime.id} />

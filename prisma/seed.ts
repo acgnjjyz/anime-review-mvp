@@ -554,9 +554,9 @@ function createTitleOnlyAnime(entry: TitleOnlyAnimeEntry, index: number) {
       "Title-only catalog entry. Add an original review-site synopsis before using detailed metadata.",
     coverImage: "/images/catalog-placeholder.svg",
     studio: "Title Import",
-    season: "2026",
+    season: "",
     episodes: 0,
-    releaseYear: 2026,
+    releaseYear: null,
     genres: titleOnlyGenres[index % titleOnlyGenres.length],
   };
 }
@@ -652,6 +652,7 @@ async function main() {
   const titleOnlyRowsInDatabase = await prisma.anime.findMany({
     where: {
       studio: "Title Import",
+      slug: { startsWith: "aniwaves-japan-title-" },
     },
     select: {
       id: true,

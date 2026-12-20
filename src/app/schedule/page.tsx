@@ -1,4 +1,5 @@
 import { UiDiv, UiImage, UiText } from "@/components/UiText";
+import { ReleaseDateText } from "@/components/ReleaseDateText";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { CalendarDays } from "lucide-react";
@@ -45,7 +46,7 @@ export default async function SchedulePage() {
         ratings: { select: { score: true } },
         _count: { select: { favorites: true } },
       },
-      orderBy: [{ releaseYear: "desc" }, { title: "asc" }],
+      orderBy: [{ releaseYear: { sort: "desc", nulls: "last" } }, { title: "asc" }],
     });
   } catch {
     return (
@@ -119,7 +120,7 @@ export default async function SchedulePage() {
                             {anime.title}
                           </p>
                           <p className="mt-2 line-clamp-1 text-xs font-bold text-violet-ink">
-                            <UiText text={anime.genres[0] ?? "Anime"} /> / {anime.releaseYear}
+                            <UiText text={anime.genres[0] ?? "Anime"} /> / <ReleaseDateText year={anime.releaseYear} month={anime.releaseMonth} />
                           </p>
                           <div className="mt-3">
                             <ScoreBadge count={anime.ratings.length} score={averageScore(anime.ratings)} />

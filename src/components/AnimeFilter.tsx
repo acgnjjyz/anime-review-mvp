@@ -2,6 +2,7 @@ import { UiInput, UiText } from "@/components/UiText";
 import { Filter, RotateCcw } from "lucide-react";
 
 import { PortalSelect } from "@/components/PortalSelect";
+import { releaseMonths } from "@/lib/release-date";
 
 type AnimeFilterProps = {
   genres: string[];
@@ -12,14 +13,15 @@ type AnimeFilterProps = {
     q?: string;
     genre?: string;
     year?: string;
+    month?: string;
     sort?: string;
     tag?: string;
   };
 };
 
 export function AnimeFilter({ genres, years, headingLevel = "h2", layout = "sidebar", values = {} }: AnimeFilterProps) {
-  const { q = "", genre = "", year = "", sort = "newest", tag = "" } = values;
-  const hasFilters = Boolean(q || genre || year || tag || sort !== "newest");
+  const { q = "", genre = "", year = "", month = "", sort = "newest", tag = "" } = values;
+  const hasFilters = Boolean(q || genre || year || month || tag || sort !== "newest");
   const Heading = headingLevel;
   const isWide = layout === "wide";
 
@@ -95,6 +97,13 @@ export function AnimeFilter({ genres, years, headingLevel = "h2", layout = "side
         />
         <PortalSelect
           hideLabel
+          label="Release month"
+          name="month"
+          options={[{ label: "Release month", value: "" }, ...releaseMonths]}
+          value={month}
+        />
+        <PortalSelect
+          hideLabel
           label="Type"
           name="type"
           options={[
@@ -145,10 +154,10 @@ export function AnimeFilter({ genres, years, headingLevel = "h2", layout = "side
         <div className={`col-span-2 min-w-0 ${isWide ? "md:col-span-1" : ""}`}>
           <PortalSelect
             hideLabel
-            label="Recently updated"
+            label="Newest release"
             name="sort"
             options={[
-              { label: "Recently updated", value: "newest" },
+              { label: "Newest release", value: "newest" },
               { label: "Oldest anime", value: "oldest" },
               { label: "Highest score", value: "score" },
               { label: "Most reviewed", value: "reviews" },

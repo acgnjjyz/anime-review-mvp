@@ -1,4 +1,5 @@
 import { UiText } from "@/components/UiText";
+import { ReleaseDateText } from "@/components/ReleaseDateText";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Clock3, MessageSquareText, Star, Tags, Trophy } from "lucide-react";
@@ -12,7 +13,8 @@ type SidebarAnime = {
   slug: string;
   title: string;
   coverImage: string;
-  releaseYear: number;
+  releaseYear: number | null;
+  releaseMonth?: number | null;
   reviews: { score: number }[];
   ratings?: { score: number }[];
 };
@@ -118,7 +120,7 @@ function TopAnimePanel({ animeList }: { animeList: SidebarAnime[] }) {
                     {anime.title}
                   </span>
                   <span className="mt-1 flex items-center gap-2 text-[0.68rem] font-bold text-muted">
-                    {anime.releaseYear}
+                    <ReleaseDateText year={anime.releaseYear} month={anime.releaseMonth} />
                     <span className="text-amber-ink">{formatScore(score)}</span>
                     <span>({scoredItems.length})</span>
                   </span>

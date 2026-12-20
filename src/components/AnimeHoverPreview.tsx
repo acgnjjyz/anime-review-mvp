@@ -1,6 +1,7 @@
 "use client";
 
 import { UiButton, UiLink, UiText } from "@/components/UiText";
+import { ReleaseDateText } from "@/components/ReleaseDateText";
 
 
 import Link from "next/link";
@@ -31,7 +32,8 @@ type AnimePreviewData = {
   studio: string;
   season: string;
   episodes: number;
-  releaseYear: number;
+  releaseYear: number | null;
+  releaseMonth: number | null;
   genres: string[];
   score: number | null;
   ratingCount: number;
@@ -163,9 +165,9 @@ export function AnimeHoverPreview({ anime, children }: { anime: AnimePreviewData
                   <p className="portal-anime-preview-alternate"><span>別名: </span>{alternateTitle}</p>
                 ) : null}
 
-                {!isTitleOnly || genres.length ? (
+                {!isTitleOnly || anime.releaseYear !== null || genres.length ? (
                   <dl className="portal-anime-preview-metadata">
-                    {!isTitleOnly && anime.releaseYear > 0 ? <div><dt>公開年</dt><dd>{anime.releaseYear}</dd></div> : null}
+                    {anime.releaseYear !== null ? <div><dt><UiText text="Release date" /></dt><dd><ReleaseDateText year={anime.releaseYear} month={anime.releaseMonth} /></dd></div> : null}
                     {!isTitleOnly && anime.season ? <div><dt>放送時期</dt><dd><UiText text={anime.season} /></dd></div> : null}
                     {!isTitleOnly && anime.episodes > 0 ? <div><dt>話数</dt><dd>{anime.episodes}話</dd></div> : null}
                     {!isTitleOnly && anime.studio ? <div><dt>制作</dt><dd><UiText text={anime.studio} /></dd></div> : null}

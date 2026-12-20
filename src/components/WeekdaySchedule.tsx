@@ -1,4 +1,5 @@
 import { UiDiv, UiText } from "@/components/UiText";
+import { ReleaseDateText } from "@/components/ReleaseDateText";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { AnimePoster } from "@/components/AnimePoster";
@@ -9,7 +10,8 @@ type ScheduleAnime = {
   title: string;
   coverImage: string;
   genres: string[];
-  releaseYear: number;
+  releaseYear: number | null;
+  releaseMonth?: number | null;
   airingDay?: string | null;
 };
 
@@ -82,7 +84,7 @@ export function WeekdaySchedule({ animeList }: { animeList: ScheduleAnime[] }) {
                 <p className="line-clamp-2 font-black leading-snug text-heading">{anime.title}</p>
                 <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-muted">
                   <CalendarDays className="h-3.5 w-3.5 text-cyan-ink" aria-hidden="true" />
-                  {anime.releaseYear}
+                  <ReleaseDateText year={anime.releaseYear} month={anime.releaseMonth} />
                 </p>
                 <p className="mt-2 line-clamp-1 text-xs font-bold text-violet-ink">
                   <UiText text={anime.genres[0] ?? "Anime"} />

@@ -18,7 +18,8 @@ type AnimeCardProps = {
     studio: string;
     season: string;
     episodes: number;
-    releaseYear: number;
+    releaseYear: number | null;
+    releaseMonth?: number | null;
     genres: string[];
     reviews: { score: number }[];
     ratings?: { score: number }[];
@@ -50,6 +51,7 @@ export function AnimeCard({
           season: anime.season,
           episodes: anime.episodes,
           releaseYear: anime.releaseYear,
+          releaseMonth: anime.releaseMonth ?? null,
           genres: anime.genres,
           score,
           ratingCount: scoredItems.length,

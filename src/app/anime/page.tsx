@@ -12,6 +12,7 @@ import { SetupNotice } from "@/components/SetupNotice";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { hasDatabaseEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { compareReleaseDates, releaseDateFilter, releaseYears } from "@/lib/release-date";
 import { averageScore } from "@/lib/score";
 import type { AnimeCardData } from "@/lib/types";
 
@@ -23,6 +24,7 @@ type AnimeListPageProps = {
     genre?: string;
     tag?: string;
     year?: string;
+    month?: string;
     sort?: string;
     page?: string;
     error?: string;
@@ -79,8 +81,9 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
   const query = params.q?.trim() ?? "";
   const selectedGenre = params.genre?.trim() ?? "";
   const selectedTag = params.tag?.trim() ?? "";
-  const selectedYearText = params.year?.trim() ?? "";
-  const selectedYear = /^\d{4}$/.test(selectedYearText) ? Number(selectedYearText) : null;
+  const dates = releaseDateFilter(params.year, params.month);
+  const selectedYearText = dates.releaseYear?.toString() ?? "";
+  const selectedMonthText = dates.releaseMonth?.toString() ?? "";
   const sort = normalizeSort(params.sort);
   const requestedPage = normalizePage(params.page);
   const user = await getCurrentUserProfile();
@@ -108,14 +111,11 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
     filters.push({ tagVotes: { some: { tag: { name: selectedTag } } } });
   }
 
-  if (selectedYear !== null) {
-    filters.push({ releaseYear: selectedYear });
-  }
+  if (selectedYearText || selectedMonthText) filters.push(dates);
 
   let animeList: AnimeCardData[] = [];
-  let filterOptions: { genres: string[]; releaseYear: number }[] = [];
+  let filterOptions: { genres: string[]; releaseYear: number | null }[] = [];
   let favorites: { animeId: string }[] = [];
-  let sidebarAnime: AnimeCardData[] = [];
   let recentReviews: RecentReview[] = [];
   let tagRanking: TagRankingItem[] = [];
 
@@ -127,12 +127,10 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
         ratings: { select: { score: true } },
         _count: { select: { favorites: true } },
       },
-      orderBy: [{ releaseYear: "desc" }, { title: "asc" }],
     });
     filterOptions = await prisma.anime.findMany({
       where: { isPublished: true },
       select: { genres: true, releaseYear: true },
-      orderBy: [{ releaseYear: "desc" }, { title: "asc" }],
     });
     favorites = user
       ? await prisma.favorite.findMany({
@@ -140,18 +138,8 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
           select: { animeId: true },
         })
       : [];
-    sidebarAnime = await prisma.anime.findMany({
-      where: { isPublished: true },
-      include: {
-        reviews: { select: { score: true } },
-        ratings: { select: { score: true } },
-        _count: { select: { favorites: true } },
-      },
-      orderBy: [{ releaseYear: "desc" }, { title: "asc" }],
-      take: 12,
-    });
     recentReviews = await prisma.review.findMany({
-      where: { anime: { isPublished: true } },
+      where: { anime: { AND: filters } },
       include: {
         anime: { select: { slug: true, title: true, coverImage: true } },
         user: { select: { name: true } },
@@ -183,9 +171,7 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
   const genres = Array.from(new Set(filterOptions.flatMap((anime) => anime.genres))).sort((a, b) =>
     a.localeCompare(b, "ja"),
   );
-  const years = Array.from(new Set(filterOptions.map((anime) => anime.releaseYear))).sort(
-    (a, b) => b - a,
-  );
+  const years = releaseYears(filterOptions);
   const favoriteAnimeIds = new Set(favorites.map((favorite) => favorite.animeId));
   const sortedAnimeList = [...animeList].sort((a, b) => {
     if (sort === "score") {
@@ -193,35 +179,34 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
       const bScore = averageScore(b.ratings ?? b.reviews) ?? -1;
       const scoreDiff = bScore - aScore;
 
-      return scoreDiff || b.releaseYear - a.releaseYear || compareByTitle(a, b);
+      return scoreDiff || compareReleaseDates(a, b, "desc") || compareByTitle(a, b);
     }
 
     if (sort === "reviews") {
       const reviewDiff = b.reviews.length - a.reviews.length;
 
-      return reviewDiff || b.releaseYear - a.releaseYear || compareByTitle(a, b);
+      return reviewDiff || compareReleaseDates(a, b, "desc") || compareByTitle(a, b);
     }
 
-    if (sort === "oldest") {
-      return a.releaseYear - b.releaseYear || compareByTitle(a, b);
-    }
-
-    return b.releaseYear - a.releaseYear || compareByTitle(a, b);
+    return compareReleaseDates(a, b, sort === "oldest" ? "asc" : "desc") || compareByTitle(a, b);
   });
-  const sideRanking = sidebarAnime
+  const sideRanking = animeList
     .map((anime) => ({ ...anime, average: averageScore(anime.ratings) }))
     .filter((anime) => anime.average !== null)
-    .sort((a, b) => (b.average ?? 0) - (a.average ?? 0))
+    .sort((a, b) => (b.average ?? 0) - (a.average ?? 0) || compareByTitle(a, b))
     .slice(0, 5);
-  const sideMostReviewed = [...sidebarAnime]
-    .sort((a, b) => b.reviews.length - a.reviews.length || b.releaseYear - a.releaseYear)
+  const sideMostReviewed = animeList.filter((anime) => anime.reviews.length > 0)
+    .sort((a, b) => b.reviews.length - a.reviews.length || compareReleaseDates(a, b, "desc"))
     .slice(0, 5);
-  const sideRecentlyAdded = sidebarAnime.slice(0, 5);
+  const sideRecentlyAdded = [...animeList]
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || compareByTitle(a, b))
+    .slice(0, 5);
   const hasSearchConditions =
     Boolean(query) ||
     Boolean(selectedGenre) ||
     Boolean(selectedTag) ||
     Boolean(selectedYearText) ||
+    Boolean(selectedMonthText) ||
     sort !== "newest";
   const totalCount = sortedAnimeList.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
@@ -251,6 +236,10 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
       nextParams.set("year", selectedYearText);
     }
 
+    if (selectedMonthText) {
+      nextParams.set("month", selectedMonthText);
+    }
+
     if (sort !== "newest") {
       nextParams.set("sort", sort);
     }
@@ -270,9 +259,9 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
         <AnimeFilter
           genres={genres}
           headingLevel="h1"
-          key={JSON.stringify([query, selectedGenre, selectedYearText, sort, selectedTag])}
+          key={JSON.stringify([query, selectedGenre, selectedYearText, selectedMonthText, sort, selectedTag])}
           layout="wide"
-          values={{ q: query, genre: selectedGenre, year: selectedYearText, sort, tag: selectedTag }}
+          values={{ q: query, genre: selectedGenre, year: selectedYearText, month: selectedMonthText, sort, tag: selectedTag }}
           years={years}
         />
       </section>

@@ -77,6 +77,7 @@ export default async function AdminAnimeEditPage({
         synopsis: true,
         genres: true,
         releaseYear: true,
+        releaseMonth: true,
         coverImage: true,
         trailerUrl: true,
         airingDay: true,

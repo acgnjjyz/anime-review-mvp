@@ -1,4 +1,5 @@
 import { UiText } from "@/components/UiText";
+import { ReleaseDateText } from "@/components/ReleaseDateText";
 import Link from "next/link";
 import { UserRole } from "@prisma/client";
 import {
@@ -136,7 +137,8 @@ export default async function AnimeDetailPage({
     slug: string;
     title: string;
     coverImage: string;
-    releaseYear: number;
+    releaseYear: number | null;
+    releaseMonth: number | null;
     ratings: { score: number }[];
   }[] = [];
 
@@ -176,9 +178,10 @@ export default async function AnimeDetailPage({
         title: true,
         coverImage: true,
         releaseYear: true,
+        releaseMonth: true,
         ratings: { select: { score: true } },
       },
-      orderBy: [{ releaseYear: "desc" }, { title: "asc" }],
+      orderBy: [{ releaseYear: { sort: "desc", nulls: "last" } }, { title: "asc" }],
       take: 6,
     });
   } catch {
@@ -391,8 +394,8 @@ export default async function AnimeDetailPage({
               </div>
               <div className="flex items-center gap-3">
                 <CalendarDays className="h-4 w-4 text-cyan-ink" aria-hidden="true" />
-                <dt className="w-24 font-bold text-muted"><UiText text={"Year"} /></dt>
-                <dd className="font-medium text-secondary">{anime.releaseYear}</dd>
+                <dt className="w-24 font-bold text-muted"><UiText text="Release date" /></dt>
+                <dd className="font-medium text-secondary"><ReleaseDateText year={anime.releaseYear} month={anime.releaseMonth} /></dd>
               </div>
               <div className="flex items-center gap-3">
                 <Tv className="h-4 w-4 text-cyan-ink" aria-hidden="true" />
@@ -432,7 +435,7 @@ export default async function AnimeDetailPage({
                     <span className="min-w-0">
                       <span className="line-clamp-2 text-xs font-black text-heading">{item.title}</span>
                       <span className="mt-1 block text-[0.68rem] font-bold text-muted">
-                        {item.releaseYear} / {averageScore(item.ratings)?.toFixed(1) ?? "未評価"}
+                        <ReleaseDateText year={item.releaseYear} month={item.releaseMonth} /> / {averageScore(item.ratings)?.toFixed(1) ?? "未評価"}
                       </span>
                     </span>
                   </Link>

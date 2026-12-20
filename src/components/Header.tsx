@@ -33,7 +33,7 @@ async function getSearchIndex(): Promise<SearchModalItem[]> {
           take: 12,
         },
       },
-      orderBy: [{ releaseYear: "desc" }, { title: "asc" }],
+      orderBy: [{ releaseYear: { sort: "desc", nulls: "last" } }, { title: "asc" }],
       take: 80,
     });
 

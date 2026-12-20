@@ -11,6 +11,7 @@ import { AiringDay } from "@prisma/client";
 import { createAdminAnime, updateAdminAnime } from "@/app/actions/admin-anime";
 import { ImageUrlPreviewField } from "@/components/ImageUrlPreviewField";
 import { SubmitButton } from "@/components/SubmitButton";
+import { MAX_RELEASE_YEAR, MIN_RELEASE_YEAR, releaseMonths } from "@/lib/release-date";
 
 const dayOptions: { value: AiringDay; label: string }[] = [
   { value: AiringDay.MONDAY, label: "Monday / 月" },
@@ -28,7 +29,8 @@ type AdminAnimeFormProps = {
     title: string;
     synopsis: string;
     genres: string[];
-    releaseYear: number;
+    releaseYear: number | null;
+    releaseMonth: number | null;
     coverImage: string;
     trailerUrl: string | null;
     airingDay: AiringDay | null;
@@ -70,7 +72,7 @@ export function AdminAnimeForm({ anime }: AdminAnimeFormProps) {
         />
       </label>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
         <label className="block text-sm font-bold text-secondary">
           <UiText text={"Genres"} />
           <UiInput
@@ -90,13 +92,23 @@ export function AdminAnimeForm({ anime }: AdminAnimeFormProps) {
           <UiText text={"Release year"} />
           <input
             className="portal-input mt-1 h-11 w-full rounded-xl px-3"
-            defaultValue={anime?.releaseYear ?? 2026}
-            max={2100}
-            min={1950}
+            defaultValue={anime?.releaseYear ?? ""}
+            max={MAX_RELEASE_YEAR}
+            min={MIN_RELEASE_YEAR}
             name="releaseYear"
             required
             type="number"
           />
+        </label>
+
+        <label className="block text-sm font-bold text-secondary">
+          <UiText text="Release month" />
+          <select className="portal-input mt-1 h-11 w-full px-3" defaultValue={anime?.releaseMonth ?? ""} name="releaseMonth">
+            <option value=""><UiText text="Not set" /></option>
+            {releaseMonths.map(({ label, value }) => (
+              <option key={value} value={value}><UiText text={label} /></option>
+            ))}
+          </select>
         </label>
       </div>
 

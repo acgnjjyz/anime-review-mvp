@@ -7,12 +7,14 @@ import { redirect } from "next/navigation";
 import { getAdminAccess } from "@/lib/admin";
 import { hasDatabaseEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { parseReleaseMonth, parseReleaseYear } from "@/lib/release-date";
 
 type AnimeFormValues = {
   title: string;
   synopsis: string;
   genres: string[];
   releaseYear: number;
+  releaseMonth: number | null;
   coverImage: string;
   trailerUrl: string | null;
   airingDay: AiringDay | null;
@@ -87,7 +89,9 @@ function readAnimeForm(formData: FormData, redirectPath: string): AnimeFormValue
   const title = requireText(formData.get("title"));
   const synopsis = requireText(formData.get("synopsis"));
   const genres = parseGenres(requireText(formData.get("genres")));
-  const releaseYear = Number(formData.get("releaseYear"));
+  const releaseYear = parseReleaseYear(formData.get("releaseYear"));
+  const releaseMonthText = requireText(formData.get("releaseMonth"));
+  const releaseMonth = parseReleaseMonth(releaseMonthText);
   const coverImage = requireText(formData.get("coverImage"));
   const trailerUrl = requireText(formData.get("trailerUrl"));
   const airingDay = readAiringDay(formData.get("airingDay"));
@@ -105,8 +109,11 @@ function readAnimeForm(formData: FormData, redirectPath: string): AnimeFormValue
     redirectWithMessage(redirectPath, "error", "Enter at least one genre.");
   }
 
-  if (Number.isNaN(releaseYear) || releaseYear < 1950 || releaseYear > 2100) {
-    redirectWithMessage(redirectPath, "error", "Release year must be between 1950 and 2100.");
+  if (releaseYear === null) {
+    redirectWithMessage(redirectPath, "error", "Release year must be between 1900 and 2100.");
+  }
+  if (releaseMonthText && releaseMonth === null) {
+    redirectWithMessage(redirectPath, "error", "Release month must be between 1 and 12.");
   }
 
   if (!coverImage || (coverImage !== "/images/catalog-placeholder.svg" && !isValidHttpUrl(coverImage))) {
@@ -131,6 +138,7 @@ function readAnimeForm(formData: FormData, redirectPath: string): AnimeFormValue
     synopsis,
     genres,
     releaseYear,
+    releaseMonth,
     coverImage,
     trailerUrl: trailerUrl || null,
     airingDay,
