@@ -13,7 +13,7 @@ import { WeekdaySchedule } from "@/components/WeekdaySchedule";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { hasDatabaseEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
-import { releaseYears } from "@/lib/release-date";
+import { getCatalogOptions, getTagRanking } from "@/lib/catalog";
 import { averageScore } from "@/lib/score";
 import type { AnimeCardData } from "@/lib/types";
 
@@ -27,12 +27,6 @@ type LatestReview = {
   updatedAt: Date;
   user: { name: string | null };
   anime: { slug: string; title: string; coverImage: string };
-};
-
-type TagRankingItem = {
-  id: string;
-  name: string;
-  count: number;
 };
 
 function withAverage(anime: AnimeCardData) {
@@ -139,58 +133,34 @@ export default async function HomePage() {
     return <SetupNotice />;
   }
 
-  const user = await getCurrentUserProfile();
-  let animeList: AnimeCardData[] = [];
-  let recentlyAdded: AnimeCardData[] = [];
-  let latestReviews: LatestReview[] = [];
-  let favorites: { animeId: string }[] = [];
-  let tagRanking: TagRankingItem[] = [];
-  let filterOptions: { genres: string[]; releaseYear: number | null }[] = [];
-
+  let animeList, latestReviews, tagRanking, options, favorites;
   try {
-    animeList = await prisma.anime.findMany({
-      where: { isPublished: true },
-      include: {
-        reviews: { select: { score: true } },
-        ratings: { select: { score: true } },
-        _count: { select: { favorites: true } },
-      },
-      orderBy: [{ releaseYear: { sort: "desc", nulls: "last" } }, { title: "asc" }],
-      take: 24,
-    });
-    recentlyAdded = [...animeList]
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.title.localeCompare(b.title, "ja"))
-      .slice(0, 8);
-    latestReviews = await prisma.review.findMany({
-      where: { anime: { isPublished: true } },
-      include: {
-        anime: { select: { slug: true, title: true, coverImage: true } },
-        user: { select: { name: true } },
-      },
-      orderBy: { updatedAt: "desc" },
-      take: 4,
-    });
-    tagRanking = (
-      await prisma.animeTag.findMany({
-        select: {
-          id: true,
-          name: true,
-          _count: { select: { votes: true } },
+    [animeList, latestReviews, tagRanking, options, favorites] = await Promise.all([
+      prisma.anime.findMany({
+        where: { isPublished: true },
+        include: {
+          reviews: { select: { score: true } },
+          ratings: { select: { score: true } },
+          _count: { select: { favorites: true } },
         },
-        orderBy: { votes: { _count: "desc" } },
-        take: 12,
-      })
-    ).map((tag) => ({ id: tag.id, name: tag.name, count: tag._count.votes }));
-    favorites = user
-      ? await prisma.favorite.findMany({
-          where: { userId: user.id },
-          select: { animeId: true },
-        })
-      : [];
-    filterOptions = await prisma.anime.findMany({
-      where: { isPublished: true },
-      select: { genres: true, releaseYear: true },
-    });
+        orderBy: [{ releaseYear: { sort: "desc", nulls: "last" } }, { title: "asc" }],
+        take: 24,
+      }),
+      prisma.review.findMany({
+        where: { anime: { isPublished: true } },
+        include: {
+          anime: { select: { slug: true, title: true, coverImage: true } },
+          user: { select: { name: true } },
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 4,
+      }),
+      getTagRanking(),
+      getCatalogOptions(),
+      getCurrentUserProfile().then(user => user
+        ? prisma.favorite.findMany({ where: { userId: user.id }, select: { animeId: true } })
+        : []),
+    ]);
   } catch {
     return (
       <SetupNotice
@@ -202,10 +172,10 @@ export default async function HomePage() {
   }
 
   const favoriteAnimeIds = new Set(favorites.map((favorite) => favorite.animeId));
-  const genres = Array.from(new Set(filterOptions.flatMap((anime) => anime.genres))).sort((a, b) =>
-    a.localeCompare(b, "ja"),
-  );
-  const years = releaseYears(filterOptions);
+  const { genres, years } = options;
+  const recentlyAdded = [...animeList]
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.title.localeCompare(b.title, "ja"))
+    .slice(0, 8);
   const topRated = animeList
     .map(withAverage)
     .filter((anime) => anime.average !== null)

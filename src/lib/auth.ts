@@ -1,6 +1,7 @@
 import type { User as SupabaseAuthUser } from "@supabase/supabase-js";
 import { UserRole } from "@prisma/client";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 import { hasDatabaseEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
@@ -164,4 +165,5 @@ export async function getSyncedCurrentUser() {
   }
 }
 
-export const getCurrentUserProfile = getSyncedCurrentUser;
+// Header, mobile dock and page share only the current server render's lookup.
+export const getCurrentUserProfile = cache(getSyncedCurrentUser);

@@ -1,4 +1,6 @@
 import { UiInput, UiText } from "@/components/UiText";
+import Form from "next/form";
+import Link from "next/link";
 import { Filter, RotateCcw } from "lucide-react";
 
 import { PortalSelect } from "@/components/PortalSelect";
@@ -26,12 +28,11 @@ export function AnimeFilter({ genres, years, headingLevel = "h2", layout = "side
   const isWide = layout === "wide";
 
   return (
-    <form
+    <Form
       action="/anime"
       aria-label="作品フィルター"
       className="portal-anime-filter space-y-3 border border-line/10 bg-panel/95 p-3"
       id="anime-search"
-      method="get"
     >
       <Heading className="text-lg font-semibold leading-6 text-heading">
         <UiText text={"Advanced Anime Filter"} />
@@ -174,11 +175,11 @@ export function AnimeFilter({ genres, years, headingLevel = "h2", layout = "side
         </button>
       </div>
       {hasFilters ? (
-        <a className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-heading" href="/anime">
+        <Link className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-heading" href="/anime">
           <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
           <UiText text="Clear filters" />
-        </a>
+        </Link>
       ) : null}
-    </form>
+    </Form>
   );
 }

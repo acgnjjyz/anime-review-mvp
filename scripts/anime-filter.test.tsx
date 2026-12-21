@@ -5,12 +5,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { load } from "cheerio";
 import { AnimeFilter } from "../src/components/AnimeFilter";
 import { ReleaseDateText } from "../src/components/ReleaseDateText";
+import { catalogIndexQuery, PAGE_SIZE } from "../src/lib/catalog";
 import { compareReleaseDates, releaseDateFilter, releaseYears } from "../src/lib/release-date";
 
 test("sidebar filter retains the full GET form and search anchors", () => {
   const page = load(renderToStaticMarkup(<AnimeFilter genres={["Action", "Drama"]} years={[2026, 2024]} />));
   assert.equal(page("form").attr("action"), "/anime");
-  assert.equal(page("form").attr("method"), "get");
+  assert.equal(page("form").attr("method") ?? "get", "get");
   assert.equal(page("form").attr("id"), "anime-search");
   assert.equal(page("#genres button").attr("aria-label"), "ジャンル");
   assert.equal(page("h2").text(), "アニメを詳しく絞り込む");
@@ -54,6 +55,19 @@ test("release date filters are exact and tolerate invalid or repeated URL parame
   assert.deepEqual(releaseDateFilter("2020", ""), { releaseYear: 2020 });
   assert.deepEqual(releaseDateFilter(["2020", "2026"], "13"), {});
   assert.deepEqual(releaseDateFilter("0000", "2.5"), {});
+});
+
+test("catalog selection keeps searches bound and orders the page before loading card details", () => {
+  const filters = { query: "アニメ's", tag: "青春", genre: "Action", releaseYear: 2026, releaseMonth: 4 };
+  for (const sort of ["newest", "oldest", "score", "reviews"] as const) {
+    const { text, values } = catalogIndexQuery(filters, sort, 3);
+    assert.match(text, /WHERE a\."isPublished"/);
+    assert.match(text, /title COLLATE "ja-x-icu"/);
+    assert.match(text, /ORDER BY "releaseYear" (ASC|DESC) NULLS LAST|ORDER BY (reviews|average) DESC/);
+    assert.ok(!text.includes(filters.query));
+    for (const value of ["%アニメ's%", "青春", "Action", 2026, 4]) assert.ok(values.includes(value));
+    assert.deepEqual(values.slice(-4), [PAGE_SIZE, 2, PAGE_SIZE, PAGE_SIZE]);
+  }
 });
 
 test("release date sorting and labels never assign an unknown date to a year or month", () => {

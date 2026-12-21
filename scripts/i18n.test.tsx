@@ -8,6 +8,8 @@ import { join } from "node:path";
 import ts from "typescript";
 import { japaneseUi, translateUi } from "../src/lib/i18n";
 import { LocaleProvider } from "../src/components/LocaleProvider";
+import { LoadingScreen, NavigationProgress } from "../src/components/NavigationProgress";
+import { onRouterTransitionStart } from "../src/instrumentation-client";
 import { UiInput, UiText, UiTextarea } from "../src/components/UiText";
 
 test("Japanese UI covers home, menu and admin labels", () => {
@@ -29,6 +31,37 @@ test("dynamic UI labels and genre lists preserve identifiers", () => {
 test("server rendering uses the selected locale before hydration", () => {
   assert.equal(renderToStaticMarkup(<LocaleProvider initialLocale="ja"><UiText text="Home" /></LocaleProvider>), "ホーム");
   assert.equal(renderToStaticMarkup(<LocaleProvider initialLocale="en"><UiText text="Home" /></LocaleProvider>), "Home");
+});
+
+test("navigation is quiet at rest, and the loading status follows the selected locale", () => {
+  const idle = load(renderToStaticMarkup(<NavigationProgress><div /></NavigationProgress>));
+  assert.equal(idle("[role=status]").length, 0);
+  assert.equal(idle("main").attr("aria-busy"), "false");
+  assert.equal(idle("main").attr("inert"), undefined);
+  for (const locale of ["ja", "en"] as const) {
+    const $ = load(renderToStaticMarkup(<LocaleProvider initialLocale={locale}><LoadingScreen /></LocaleProvider>));
+    assert.equal($("[role=status]").length, 1);
+    assert.match($("[role=status]").text(), locale === "ja" ? /読み込み中/ : /Loading/);
+    assert.equal($("svg").attr("aria-hidden"), "true");
+  }
+});
+
+test("route changes include filters but exclude external links and jumps on the current page", () => {
+  const events = new EventTarget();
+  let starts = 0;
+  events.addEventListener("animemo:navigate", () => starts++);
+  Object.assign(globalThis, { window: events, location: new URL("https://example.test/anime?page=2") });
+  try {
+    onRouterTransitionStart("#genres", "push");
+    onRouterTransitionStart("https://example.org/anime", "push");
+    assert.equal(starts, 0);
+    onRouterTransitionStart("/anime?month=3", "push");
+    onRouterTransitionStart("/anime/series", "replace");
+    assert.equal(starts, 2);
+  } finally {
+    Reflect.deleteProperty(globalThis, "window");
+    Reflect.deleteProperty(globalThis, "location");
+  }
 });
 
 test("localized admin fields preserve submitted values until edited", () => {

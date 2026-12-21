@@ -1,6 +1,7 @@
 import { UiInput, UiNav, UiText } from "@/components/UiText";
 import { ModerationTargetType, type Prisma } from "@prisma/client";
 import { ClipboardList, Download, Search, Shield } from "lucide-react";
+import Form from "next/form";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/EmptyState";
@@ -190,7 +191,7 @@ export default async function AdminModerationLogsPage({ searchParams }: AdminMod
           <p className="mt-3 text-sm leading-6 text-secondary">
             管理者が削除したレビュー/コメントの理由と削除前本文を確認できます。
           </p>
-          <form className="mt-6 grid gap-3 md:grid-cols-[1fr_180px_auto]" action="/admin/moderation-logs">
+          <Form key={JSON.stringify(params)} className="mt-6 grid gap-3 md:grid-cols-[1fr_180px_auto]" action="/admin/moderation-logs">
             <label className="text-xs font-black text-muted">
               検索
               <UiInput
@@ -219,7 +220,7 @@ export default async function AdminModerationLogsPage({ searchParams }: AdminMod
               <Search className="h-4 w-4" aria-hidden="true" />
               検索
             </button>
-          </form>
+          </Form>
           <div className="mt-3 flex flex-wrap gap-3">
             {hasFilters ? (
               <Link className="text-sm font-bold text-mint hover:text-teal-700" href="/admin/moderation-logs">

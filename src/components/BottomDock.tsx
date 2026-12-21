@@ -1,5 +1,4 @@
 import { UserRole } from "@prisma/client";
-import { Suspense } from "react";
 
 import { BottomDockClient, type BottomDockItem } from "@/components/BottomDockClient";
 import { getCurrentUserProfile } from "@/lib/auth";
@@ -22,9 +21,5 @@ export async function BottomDock() {
       ]
     : baseItems;
 
-  return (
-    <Suspense fallback={null}>
-      <BottomDockClient items={items} />
-    </Suspense>
-  );
+  return <BottomDockClient items={items} />;
 }

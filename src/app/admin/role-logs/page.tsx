@@ -1,6 +1,7 @@
 import { UiInput, UiNav, UiText } from "@/components/UiText";
 import { UserRole, type Prisma, type UserRoleChangeLog } from "@prisma/client";
 import { History, Search, Shield } from "lucide-react";
+import Form from "next/form";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/EmptyState";
@@ -151,7 +152,7 @@ export default async function AdminRoleLogsPage({ searchParams }: AdminRoleLogsP
           <p className="mt-3 text-sm leading-6 text-secondary">
             <UiText text={"管理者がユーザーroleを変更した履歴を確認できます。"} />
           </p>
-          <form className="mt-6 flex flex-col gap-3 sm:flex-row" action="/admin/role-logs">
+          <Form key={JSON.stringify(params)} className="mt-6 flex flex-col gap-3 sm:flex-row" action="/admin/role-logs">
             <label className="flex-1 text-xs font-black text-muted">
               検索
               <UiInput
@@ -168,7 +169,7 @@ export default async function AdminRoleLogsPage({ searchParams }: AdminRoleLogsP
               <Search className="h-4 w-4" aria-hidden="true" />
               検索
             </button>
-          </form>
+          </Form>
           {query ? (
             <Link className="mt-3 inline-flex text-sm font-bold text-mint hover:text-teal-700" href="/admin/role-logs">
               条件をリセット

@@ -51,8 +51,7 @@ async function getSearchIndex(): Promise<SearchModalItem[]> {
 }
 
 export async function Header() {
-  const user = await getCurrentUserProfile();
-  const searchIndex = await getSearchIndex();
+  const [user, searchIndex] = await Promise.all([getCurrentUserProfile(), getSearchIndex()]);
   const isAdmin = user?.role === UserRole.ADMIN;
   const randomItem = searchIndex.length
     ? searchIndex[Math.floor(Date.now() / 60000) % searchIndex.length]

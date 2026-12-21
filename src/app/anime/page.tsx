@@ -1,6 +1,5 @@
 import { UiNav, UiText } from "@/components/UiText";
 import Link from "next/link";
-import type { Prisma } from "@prisma/client";
 import { SlidersHorizontal } from "lucide-react";
 
 import { AnimeCard } from "@/components/AnimeCard";
@@ -12,9 +11,8 @@ import { SetupNotice } from "@/components/SetupNotice";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { hasDatabaseEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
-import { compareReleaseDates, releaseDateFilter, releaseYears } from "@/lib/release-date";
-import { averageScore } from "@/lib/score";
-import type { AnimeCardData } from "@/lib/types";
+import { getCatalogOptions, getCatalogPage, getTagRanking, PAGE_SIZE, type AnimeSort } from "@/lib/catalog";
+import { releaseDateFilter } from "@/lib/release-date";
 
 export const dynamic = "force-dynamic";
 
@@ -32,24 +30,6 @@ type AnimeListPageProps = {
   }>;
 };
 
-type AnimeSort = "score" | "reviews" | "newest" | "oldest";
-type RecentReview = {
-  id: string;
-  title: string;
-  score: number;
-  updatedAt: Date;
-  user: { name: string | null };
-  anime: { slug: string; title: string; coverImage: string };
-};
-
-type TagRankingItem = {
-  id: string;
-  name: string;
-  count: number;
-};
-
-const PAGE_SIZE = 12;
-
 function normalizeSort(value: string | undefined): AnimeSort {
   if (value === "score" || value === "reviews" || value === "oldest") {
     return value;
@@ -58,14 +38,10 @@ function normalizeSort(value: string | undefined): AnimeSort {
   return "newest";
 }
 
-function compareByTitle(a: AnimeCardData, b: AnimeCardData) {
-  return a.title.localeCompare(b.title, "ja");
-}
-
 function normalizePage(value: string | undefined) {
   const page = Number(value);
 
-  if (!Number.isInteger(page) || page < 1) {
+  if (!Number.isSafeInteger(page) || page < 1) {
     return 1;
   }
 
@@ -86,78 +62,16 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
   const selectedMonthText = dates.releaseMonth?.toString() ?? "";
   const sort = normalizeSort(params.sort);
   const requestedPage = normalizePage(params.page);
-  const user = await getCurrentUserProfile();
-  const filters: Prisma.AnimeWhereInput[] = [{ isPublished: true }];
-
-  if (query) {
-    filters.push({
-      OR: [
-        { title: { contains: query, mode: "insensitive" } },
-        { titleEn: { contains: query, mode: "insensitive" } },
-        { synopsis: { contains: query, mode: "insensitive" } },
-        { studio: { contains: query, mode: "insensitive" } },
-        { reviews: { some: { title: { contains: query, mode: "insensitive" } } } },
-        { reviews: { some: { body: { contains: query, mode: "insensitive" } } } },
-        { tagVotes: { some: { tag: { name: { contains: query, mode: "insensitive" } } } } },
-      ],
-    });
-  }
-
-  if (selectedGenre) {
-    filters.push({ genres: { has: selectedGenre } });
-  }
-
-  if (selectedTag) {
-    filters.push({ tagVotes: { some: { tag: { name: selectedTag } } } });
-  }
-
-  if (selectedYearText || selectedMonthText) filters.push(dates);
-
-  let animeList: AnimeCardData[] = [];
-  let filterOptions: { genres: string[]; releaseYear: number | null }[] = [];
-  let favorites: { animeId: string }[] = [];
-  let recentReviews: RecentReview[] = [];
-  let tagRanking: TagRankingItem[] = [];
-
+  let catalog, options, tagRanking, favorites;
   try {
-    animeList = await prisma.anime.findMany({
-      where: { AND: filters },
-      include: {
-        reviews: { select: { score: true } },
-        ratings: { select: { score: true } },
-        _count: { select: { favorites: true } },
-      },
-    });
-    filterOptions = await prisma.anime.findMany({
-      where: { isPublished: true },
-      select: { genres: true, releaseYear: true },
-    });
-    favorites = user
-      ? await prisma.favorite.findMany({
-          where: { userId: user.id },
-          select: { animeId: true },
-        })
-      : [];
-    recentReviews = await prisma.review.findMany({
-      where: { anime: { AND: filters } },
-      include: {
-        anime: { select: { slug: true, title: true, coverImage: true } },
-        user: { select: { name: true } },
-      },
-      orderBy: { updatedAt: "desc" },
-      take: 5,
-    });
-    tagRanking = (
-      await prisma.animeTag.findMany({
-        select: {
-          id: true,
-          name: true,
-          _count: { select: { votes: true } },
-        },
-        orderBy: { votes: { _count: "desc" } },
-        take: 12,
-      })
-    ).map((tag) => ({ id: tag.id, name: tag.name, count: tag._count.votes }));
+    [catalog, options, tagRanking, favorites] = await Promise.all([
+      getCatalogPage({ query, genre: selectedGenre, tag: selectedTag, ...dates }, sort, requestedPage),
+      getCatalogOptions(),
+      getTagRanking(),
+      getCurrentUserProfile().then(user => user
+        ? prisma.favorite.findMany({ where: { userId: user.id }, select: { animeId: true } })
+        : []),
+    ]);
   } catch {
     return (
       <SetupNotice
@@ -168,39 +82,9 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
     );
   }
 
-  const genres = Array.from(new Set(filterOptions.flatMap((anime) => anime.genres))).sort((a, b) =>
-    a.localeCompare(b, "ja"),
-  );
-  const years = releaseYears(filterOptions);
+  const { genres, years } = options;
+  const { totalCount, paginatedAnimeList, sideRanking, sideMostReviewed, sideRecentlyAdded, recentReviews } = catalog;
   const favoriteAnimeIds = new Set(favorites.map((favorite) => favorite.animeId));
-  const sortedAnimeList = [...animeList].sort((a, b) => {
-    if (sort === "score") {
-      const aScore = averageScore(a.ratings ?? a.reviews) ?? -1;
-      const bScore = averageScore(b.ratings ?? b.reviews) ?? -1;
-      const scoreDiff = bScore - aScore;
-
-      return scoreDiff || compareReleaseDates(a, b, "desc") || compareByTitle(a, b);
-    }
-
-    if (sort === "reviews") {
-      const reviewDiff = b.reviews.length - a.reviews.length;
-
-      return reviewDiff || compareReleaseDates(a, b, "desc") || compareByTitle(a, b);
-    }
-
-    return compareReleaseDates(a, b, sort === "oldest" ? "asc" : "desc") || compareByTitle(a, b);
-  });
-  const sideRanking = animeList
-    .map((anime) => ({ ...anime, average: averageScore(anime.ratings) }))
-    .filter((anime) => anime.average !== null)
-    .sort((a, b) => (b.average ?? 0) - (a.average ?? 0) || compareByTitle(a, b))
-    .slice(0, 5);
-  const sideMostReviewed = animeList.filter((anime) => anime.reviews.length > 0)
-    .sort((a, b) => b.reviews.length - a.reviews.length || compareReleaseDates(a, b, "desc"))
-    .slice(0, 5);
-  const sideRecentlyAdded = [...animeList]
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || compareByTitle(a, b))
-    .slice(0, 5);
   const hasSearchConditions =
     Boolean(query) ||
     Boolean(selectedGenre) ||
@@ -208,11 +92,9 @@ export default async function AnimeListPage({ searchParams }: AnimeListPageProps
     Boolean(selectedYearText) ||
     Boolean(selectedMonthText) ||
     sort !== "newest";
-  const totalCount = sortedAnimeList.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const currentPage = Math.min(requestedPage, totalPages);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
-  const paginatedAnimeList = sortedAnimeList.slice(startIndex, startIndex + PAGE_SIZE);
   const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1).filter(
     (page) => page === 1 || page === totalPages || Math.abs(page - currentPage) <= 1,
   );

@@ -6,6 +6,7 @@ import { Crown, Medal, MessageSquare, Tags } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { SetupNotice } from "@/components/SetupNotice";
+import { getCatalogOptions } from "@/lib/catalog";
 import { hasDatabaseEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { averageScore } from "@/lib/score";
@@ -20,15 +21,19 @@ export default async function RankingPage() {
 
   let animeList: AnimeCardData[] = [];
 
+  let options;
   try {
-    animeList = await prisma.anime.findMany({
-      where: { isPublished: true },
-      include: {
-        reviews: { select: { score: true } },
-        ratings: { select: { score: true } },
-        _count: { select: { favorites: true } },
-      },
-    });
+    [animeList, options] = await Promise.all([
+      prisma.anime.findMany({
+        where: { isPublished: true, ratings: { some: {} } },
+        include: {
+          reviews: { select: { score: true } },
+          ratings: { select: { score: true } },
+          _count: { select: { favorites: true } },
+        },
+      }),
+      getCatalogOptions(),
+    ]);
   } catch {
     return (
       <SetupNotice
@@ -52,7 +57,7 @@ export default async function RankingPage() {
     });
   const topThree = ranking.slice(0, 3);
   const rest = ranking.slice(3);
-  const genres = Array.from(new Set(animeList.flatMap((anime) => anime.genres))).slice(0, 12);
+  const genres = options.genres.slice(0, 12);
 
   return (
     <div className="portal-shell">

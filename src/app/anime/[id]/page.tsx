@@ -143,47 +143,33 @@ export default async function AnimeDetailPage({
   }[] = [];
 
   try {
-    favorite = user
-      ? await prisma.favorite.findUnique({
-          where: {
-            animeId_userId: {
-              animeId: anime.id,
-              userId: user.id,
-            },
-          },
-        })
-      : null;
-    currentShelf = user
-      ? await prisma.animeShelf.findUnique({
-          where: {
-            animeId_userId: {
-              animeId: anime.id,
-              userId: user.id,
-            },
-          },
-        })
-      : null;
-    allTags = await prisma.animeTag.findMany({
-      orderBy: { name: "asc" },
-    });
-    relatedAnime = await prisma.anime.findMany({
-      where: {
-        id: { not: anime.id },
-        isPublished: true,
-        genres: { hasSome: anime.genres },
-      },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        coverImage: true,
-        releaseYear: true,
-        releaseMonth: true,
-        ratings: { select: { score: true } },
-      },
-      orderBy: [{ releaseYear: { sort: "desc", nulls: "last" } }, { title: "asc" }],
-      take: 6,
-    });
+    const where = user ? { animeId_userId: { animeId: anime.id, userId: user.id } } : null;
+    [favorite, currentShelf, allTags, relatedAnime] = await Promise.all([
+      where ? prisma.favorite.findUnique({ where }) : null,
+      where ? prisma.animeShelf.findUnique({ where }) : null,
+      prisma.animeTag.findMany({
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.anime.findMany({
+        where: {
+          id: { not: anime.id },
+          isPublished: true,
+          genres: { hasSome: anime.genres },
+        },
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          coverImage: true,
+          releaseYear: true,
+          releaseMonth: true,
+          ratings: { select: { score: true } },
+        },
+        orderBy: [{ releaseYear: { sort: "desc", nulls: "last" } }, { title: "asc" }],
+        take: 6,
+      }),
+    ]);
   } catch {
     return (
       <SetupNotice

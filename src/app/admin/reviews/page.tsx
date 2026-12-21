@@ -1,4 +1,5 @@
 import { UiInput, UiNav, UiText } from "@/components/UiText";
+import Form from "next/form";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { Search, Shield } from "lucide-react";
@@ -151,7 +152,7 @@ export default async function AdminReviewsPage({ searchParams }: AdminReviewsPag
           <p className="mt-3 text-sm leading-6 text-secondary">
             投稿されたレビューを検索し、不適切なレビューを削除できます。
           </p>
-          <form className="mt-6 flex flex-col gap-3 sm:flex-row" action="/admin/reviews">
+          <Form key={JSON.stringify(params)} className="mt-6 flex flex-col gap-3 sm:flex-row" action="/admin/reviews">
             <label className="flex-1 text-xs font-black text-muted">
               検索
               <UiInput
@@ -168,7 +169,7 @@ export default async function AdminReviewsPage({ searchParams }: AdminReviewsPag
               <Search className="h-4 w-4" aria-hidden="true" />
               検索
             </button>
-          </form>
+          </Form>
           {query ? (
             <Link className="mt-3 inline-flex text-sm font-bold text-mint hover:text-teal-700" href="/admin/reviews">
               条件をリセット

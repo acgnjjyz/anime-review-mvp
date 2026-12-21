@@ -1,6 +1,7 @@
 import { UiInput, UiNav, UiText } from "@/components/UiText";
 import { ReportStatus, ReportTargetType, type Prisma } from "@prisma/client";
 import { Flag, Search, Shield } from "lucide-react";
+import Form from "next/form";
 import Link from "next/link";
 
 import { AdminModerationDeleteForm } from "@/components/AdminModerationDeleteForm";
@@ -259,7 +260,7 @@ export default async function AdminReportsPage({ searchParams }: AdminReportsPag
           <p className="mt-3 text-sm leading-6 text-secondary">
             通報内容を確認し、対象の削除、対応済み、却下までこの画面から処理できます。
           </p>
-          <form className="mt-6 grid gap-3 lg:grid-cols-[1fr_180px_180px_auto]" action="/admin/reports">
+          <Form key={JSON.stringify(params)} className="mt-6 grid gap-3 lg:grid-cols-[1fr_180px_180px_auto]" action="/admin/reports">
             <label className="text-xs font-black text-muted">
               検索
               <UiInput
@@ -301,7 +302,7 @@ export default async function AdminReportsPage({ searchParams }: AdminReportsPag
               <Search className="h-4 w-4" aria-hidden="true" />
               検索
             </button>
-          </form>
+          </Form>
           {hasFilters ? (
             <Link className="mt-3 inline-flex text-sm font-bold text-mint hover:text-teal-700" href="/admin/reports">
               条件をリセット

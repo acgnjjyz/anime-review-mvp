@@ -111,6 +111,61 @@ body {
   padding-top: var(--portal-header-height);
 }
 
+.portal-loading {
+  position: fixed;
+  inset: var(--portal-header-height) 0 0;
+  z-index: 45;
+  cursor: progress;
+  overflow: hidden;
+  font-family: var(--font-portal-ui), ui-sans-serif, system-ui, sans-serif;
+}
+
+.portal-loading::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 3px;
+  background: linear-gradient(90deg, #8b5cf6, #38bdf8, #8b5cf6);
+  transform-origin: left;
+  animation: portal-load-progress 1.8s ease-in-out infinite alternate;
+}
+
+.portal-loading-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  padding-bottom: var(--portal-header-height);
+  background: rgb(var(--color-canvas));
+  animation: portal-load-reveal 120ms 200ms both;
+}
+
+.portal-main .portal-loading-screen {
+  animation: none;
+}
+
+body:has(.portal-loading) .portal-anime-preview-positioner {
+  visibility: hidden !important;
+}
+
+@keyframes portal-load-progress {
+  from { transform: scaleX(0.18); }
+  to { transform: scaleX(0.97); }
+}
+
+@keyframes portal-load-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-loading::before { animation: none; }
+  .portal-loading-screen { animation-duration: 0s; }
+}
+
 .portal-footer {
   margin-left: 0;
 }

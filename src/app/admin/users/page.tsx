@@ -1,6 +1,7 @@
 import { UiInput, UiNav, UiText } from "@/components/UiText";
 import { UserRole, type Prisma } from "@prisma/client";
 import { Search, Shield, Users } from "lucide-react";
+import Form from "next/form";
 import Link from "next/link";
 
 import { AdminUserRoleForm } from "@/components/AdminUserRoleForm";
@@ -176,7 +177,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           <p className="mt-3 text-sm leading-6 text-secondary">
             <UiText text={"DBに同期されたユーザーのroleを管理します。最後のADMINはUSERへ変更できません。"} />
           </p>
-          <form className="mt-6 grid gap-3 md:grid-cols-[1fr_180px_auto]" action="/admin/users">
+          <Form key={JSON.stringify(params)} className="mt-6 grid gap-3 md:grid-cols-[1fr_180px_auto]" action="/admin/users">
             <label className="text-xs font-black text-muted">
               メール検索
               <UiInput
@@ -205,7 +206,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
               <Search className="h-4 w-4" aria-hidden="true" />
               検索
             </button>
-          </form>
+          </Form>
           {hasFilters ? (
             <Link className="mt-3 inline-flex text-sm font-bold text-mint hover:text-teal-700" href="/admin/users">
               条件をリセット

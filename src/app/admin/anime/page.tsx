@@ -1,4 +1,5 @@
 import { UiImage, UiInput, UiNav, UiText } from "@/components/UiText";
+import Form from "next/form";
 import Link from "next/link";
 import { Edit3, Plus, Search, Shield } from "lucide-react";
 import type { Prisma } from "@prisma/client";
@@ -209,7 +210,7 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
             </Link>
           </div>
 
-          <form className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(140px,1fr)_minmax(100px,1fr)_minmax(100px,1fr)_auto]" action="/admin/anime">
+          <Form key={JSON.stringify(params)} className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(140px,1fr)_minmax(100px,1fr)_minmax(100px,1fr)_auto]" action="/admin/anime">
             <label className="text-xs font-black text-muted">
               タイトル検索
               <UiInput
@@ -267,7 +268,7 @@ export default async function AdminAnimePage({ searchParams }: AdminAnimePagePro
               <Search className="h-4 w-4" aria-hidden="true" />
               検索
             </button>
-          </form>
+          </Form>
 
           {hasSearchConditions ? (
             <Link
